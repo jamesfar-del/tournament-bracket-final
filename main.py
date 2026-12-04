@@ -5,7 +5,6 @@ single-elimination sports tournament.
 Enter four teams, pick the winner of each semifinal, then pick the
 champion of the final.
 
-Run with:  python tournament_bracket.py
 """
 from dataclasses import dataclass
 from drafter import *
@@ -30,6 +29,7 @@ class State:
     tournament_started: bool   
     tournament_name: str       
 
+#Styling helper functions
 def style_input(component):
     """Give a TextBox or SelectBox a blue border and light-blue background."""
     component = change_border(component, INPUT_BORDER)
@@ -50,7 +50,7 @@ def label(words: str):
     """Return bold text used to label an input box."""
     return bold(Text(words))
 
-#Styling helper functions
+
 def entry_content(error: str) -> list:
     """Build the team entry form. `error` is shown at the top if not empty."""
     content = [
@@ -94,28 +94,6 @@ def has_duplicate_names(names: list[str]) -> bool:
             return True
         seen.append(name.lower())
     return False
-
-
-def entry_content(error: str) -> list:
-    """Build the team entry form. `error` is shown at the top if not empty."""
-    content = [Header("Enter Your Teams")]
-    if error != "":
-        content.append(Text(error))
-    content.extend([
-        "Tournament name:",
-        TextBox("tournament_name", DEFAULT_TOURNAMENT_NAME),
-        "Team 1:",
-        TextBox("team1", ""),
-        "Team 2:",
-        TextBox("team2", ""),
-        "Team 3:",
-        TextBox("team3", ""),
-        "Team 4:",
-        TextBox("team4", ""),
-        Button("Generate matchups", generate_matchups),
-        Button("Back to home", index),
-    ])
-    return content
 
 # Routes
 @route
