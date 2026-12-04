@@ -14,6 +14,13 @@ SEMIFINAL_ROUND = 1
 CHAMPIONSHIP_ROUND = 2
 DEFAULT_TOURNAMENT_NAME = "My Tournament"
 
+# Colors used by the styling helper functions below.
+INPUT_BORDER = "solid 2px #1a5fb4"
+INPUT_BACKGROUND = "#e8f0fe"
+BUTTON_BACKGROUND = "#1a5fb4"
+BUTTON_TEXT = "white"
+ERROR_COLOR = "red"
+
 @dataclass
 class Team:
     """One team in the tournament."""
@@ -22,14 +29,13 @@ class Team:
 
 @dataclass
 class State:
-    """Everything the website remembers between pages."""
-    teams: list[Team]          
-    round_number: int          
-    champion: str              
-    tournament_started: bool   
-    tournament_name: str       
+    teams: list[Team]
+    round_number: int
+    champion: str
+    tournament_started: bool
+    tournament_name: str
 
-#Styling helper functions
+# Styling helper functions
 def style_input(component):
     """Give a TextBox or SelectBox a blue border and light-blue background."""
     component = change_border(component, INPUT_BORDER)
@@ -46,9 +52,14 @@ def style_button(component):
     return bold(component)
 
 
+def style_error(component):
+    """Make an error message bold and red."""
+    return change_color(bold(component), ERROR_COLOR)
+
+
 def label(words: str):
-    """Return bold text used to label an input box."""
-    return bold(Text(words))
+    """Return a bold heading used to label an input box."""
+    return Header(words, 3)
 
 
 def entry_content(error: str) -> list:
@@ -60,7 +71,7 @@ def entry_content(error: str) -> list:
              "Bears, Wolves)."),
     ]
     if error != "":
-        content.append(change_color(bold(Text(error)), "red"))
+        content.append(style_error(Header("ERROR: " + error, 3)))
     content.extend([
         label("Tournament name:"),
         style_input(TextBox("tournament_name", DEFAULT_TOURNAMENT_NAME)),
@@ -103,9 +114,10 @@ def index(state: State) -> Page:
     if state.champion != "":
         content.append(Text(f"Last champion: {state.champion}"))
     content.extend([
-        Text("Build a four-team bracket and crown a champion."),
-        Button("Start tournament", team_entry),
-        Button("View instructions", instructions),
+        Text("Build a four-team bracket and crown a champion. "
+             "New here? Read the instructions first, then start a tournament."),
+        style_button(Button("Start tournament", team_entry)),
+        style_button(Button("View instructions", instructions)),
     ])
     return Page(state, content)
 
@@ -115,13 +127,16 @@ def instructions(state: State) -> Page:
     """Page explaining how the site works."""
     return Page(state, [
         Header("How It Works"),
+        Text("Follow these steps from start to finish. Each page also tells "
+             "you what to do next."),
         "1. Press Start tournament and enter a tournament name and four teams.",
         "2. The site pairs Team 1 vs Team 2 and Team 3 vs Team 4.",
-        "3. Choose the winner of each matchup and submit.",
+        "3. Choose the winner of each matchup from the drop-down boxes "
+        "and press Submit winners.",
         "4. The two winners meet in the championship.",
         "5. Choose the champion to finish the tournament.",
         "6. Press New tournament to start over.",
-        Button("Back to home", index),
+        style_button(Button("Back to home", index)),
     ])
 
 
@@ -163,7 +178,7 @@ def matchups(state: State) -> Page:
         return Page(state, [
             Header("No tournament yet"),
             Text("Start a tournament first."),
-            Button("Back to home", index),
+            style_button(Button("Back to home", index)),
         ])
 
     content = [
@@ -174,18 +189,23 @@ def matchups(state: State) -> Page:
         content.append(Text("- " + team.name))
 
     if state.round_number >= CHAMPIONSHIP_ROUND:
-        content.append(Text("The semifinals are finished."))
-        content.append(Button("Go to championship", championship))
+        content.append(Text("The semifinals are finished. "
+                            "Press the button to play the championship."))
+        content.append(style_button(Button("Go to championship", championship)))
     else:
         first, second, third, fourth = state.teams
         content.extend([
-            Text(f"Game 1: {first.name} vs {second.name}"),
-            SelectBox("winner1", [first.name, second.name], first.name),
-            Text(f"Game 2: {third.name} vs {fourth.name}"),
-            SelectBox("winner2", [third.name, fourth.name], third.name),
-            Button("Submit winners", record_winners),
+            Text("Use each drop-down box to choose who won that game, "
+                 "then press Submit winners."),
+            label(f"Game 1: {first.name} vs {second.name}"),
+            style_input(SelectBox("winner1", [first.name, second.name],
+                                  first.name)),
+            label(f"Game 2: {third.name} vs {fourth.name}"),
+            style_input(SelectBox("winner2", [third.name, fourth.name],
+                                  third.name)),
+            style_button(Button("Submit winners", record_winners)),
         ])
-    content.append(Button("Back to home", index))
+    content.append(style_button(Button("Back to home", index)))
     return Page(state, content)
 
 
@@ -208,27 +228,30 @@ def championship(state: State) -> Page:
         return Page(state, [
             Header(f"{state.tournament_name}: Champion"),
             Text(f"{state.champion} wins the tournament!"),
-            Button("New tournament", new_tournament),
-            Button("Back to home", index),
+            Text("Press New tournament to play again with new teams."),
+            style_button(Button("New tournament", new_tournament)),
+            style_button(Button("Back to home", index)),
         ])
 
     finalists = []
     for team in state.teams:
         if team.winner:
-            finalists.append(team.name)  
+            finalists.append(team.name)
     if len(finalists) != 2:
         return Page(state, [
             Header("Error"),
             Text("There should be exactly two finalists."),
-            Button("Back to matchups", matchups)
+            style_button(Button("Back to matchups", matchups))
         ])
 
     return Page(state, [
         Header(f"{state.tournament_name}: Championship"),
-        Text(f"Final: {finalists[0]} vs {finalists[1]}"),
-        SelectBox("champion_name", finalists, finalists[0]),
-        Button("Crown champion", declare_champion),
-        Button("Back to home", index),
+        Text("These two teams won their semifinals. Use the drop-down "
+             "box to choose the champion, then press Crown champion."),
+        label(f"Final: {finalists[0]} vs {finalists[1]}"),
+        style_input(SelectBox("champion_name", finalists, finalists[0])),
+        style_button(Button("Crown champion", declare_champion)),
+        style_button(Button("Back to home", index)),
     ])
 
 
@@ -259,4 +282,3 @@ def new_tournament(state: State) -> Page:
 
 
 start_server(State([], 0, "", False, ""))
-
